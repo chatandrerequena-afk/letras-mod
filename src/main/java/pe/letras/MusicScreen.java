@@ -26,24 +26,27 @@ public class MusicScreen extends Screen {
     @Override
     protected void init() {
         w = Math.min(380, width - 16);
-        h = Math.min(240, height - 12);
+        h = Math.min(260, height - 12);
         x = (width - w) / 2;
         y = (height - h) / 2;
         local = Music.local();
 
-        String[] tabs = {"Buscar", "Letra", "Mis MP3"};
-        for (int i = 0; i < 3; i++) {
+        String[] tabs = {"Buscar", "Letra", "Mis MP3", "Estilos"};
+        for (int i = 0; i < 4; i++) {
             int n = i;
             button(tabs[i], x + 8 + i * 64, y + 20, 60, () -> { tab = n; scroll = 0; rebuildWidgets(); });
         }
 
-        box = new EditBox(font, x + 8, y + 42, w - 70, 18, Component.literal("Buscar"));
-        box.setMaxLength(100);
-        box.setHint(Component.literal("Artista o canción..."));
-        box.setValue(query);
-        box.setResponder(s -> query = s);
-        addRenderableWidget(box);
-        button(tab == 1 ? "Letra" : "Buscar", x + w - 58, y + 42, 50, this::submit);
+        if (tab == 3) styles();
+        else {
+            box = new EditBox(font, x + 8, y + 42, w - 90, 18, Component.literal("Buscar"));
+            box.setMaxLength(300);
+            box.setHint(Component.literal(tab == 1 ? "artista canción..." : "Canción, artista o link de YouTube..."));
+            box.setValue(query);
+            box.setResponder(s -> query = s);
+            addRenderableWidget(box);
+            button(tab == 1 ? "Buscar letra" : "Buscar", x + w - 78, y + 42, 70, this::submit);
+        }
 
         int by = y + h - 24, bx = x + 8;
         button("<<", bx, by, 24, () -> Music.skip(-1));
@@ -52,17 +55,67 @@ public class MusicScreen extends Screen {
         button("Stop", bx + 94, by, 32, Music::stop);
         button("Vol-", bx + 132, by, 28, () -> Music.volume = Math.max(0, Music.volume - 10));
         button("Vol+", bx + 162, by, 28, () -> Music.volume = Math.min(100, Music.volume + 10));
-        button(LetrasClient.hud ? "HUD: sí" : "HUD: no", bx + 196, by, 48,
-                () -> { LetrasClient.hud = !LetrasClient.hud; rebuildWidgets(); });
+        button("Aleatorio", bx + 196, by, 62, () -> {
+            Settings.style = Settings.random(Settings.style);
+            Settings.shuffle = Settings.Shuffle.NO;
+            rebuildWidgets();
+        });
         if (tab == 1) {
             button("-0.5s", x + w - 80, y + 20, 36, () -> Music.offset -= 500);
             button("+0.5s", x + w - 42, y + 20, 36, () -> Music.offset += 500);
         }
     }
 
+    private void styles() {
+        int cell = (w - 16) / 3, by = y + 42;
+        button("Texto: " + Settings.mode.label, x + 8, by, cell - 2, () -> {
+            Settings.mode = Lyrics.Mode.values()[(Settings.mode.ordinal() + 1) % 3];
+            rebuildWidgets();
+        });
+        button("Aleatorio: " + Settings.shuffle.label, x + 8 + cell, by, cell - 2, () -> {
+            Settings.shuffle = Settings.Shuffle.values()[(Settings.shuffle.ordinal() + 1) % 3];
+            rebuildWidgets();
+        });
+        button("Tamaño: " + Math.round(Settings.size * 100) + "%", x + 8 + cell * 2, by, cell - 2, () -> {
+            Settings.size = Settings.size >= 1.75f ? 0.5f : Settings.size + 0.25f;
+            rebuildWidgets();
+        });
+        button("Letras 3D: " + yes(Settings.world), x + 8, by + 19, cell - 2,
+                () -> { Settings.world = !Settings.world; rebuildWidgets(); });
+        button("Ver a través: " + yes(Settings.throughWalls), x + 8 + cell, by + 19, cell - 2,
+                () -> { Settings.throughWalls = !Settings.throughWalls; rebuildWidgets(); });
+        button("Barra arriba: " + yes(Settings.bar), x + 8 + cell * 2, by + 19, cell - 2,
+                () -> { Settings.bar = !Settings.bar; rebuildWidgets(); });
+
+        button("Partículas: " + yes(Settings.particles), x + 8, by + 38, cell - 2,
+                () -> { Settings.particles = !Settings.particles; rebuildWidgets(); });
+        button("Compartir: " + yes(Settings.share), x + 8 + cell, by + 38, cell - 2,
+                () -> { Settings.share = !Settings.share; rebuildWidgets(); });
+        button("Escuchar (Ctrl+N)", x + 8 + cell * 2, by + 38, cell - 2,
+                () -> minecraft.setScreen(new ListenScreen()));
+
+        int small = (w - 16) / 4;
+        Style[] all = Style.values();
+        for (int i = 0; i < all.length; i++) {
+            Style st = all[i];
+            int color = st.colors[0] == -1 ? 0x7CF5D0 : st.colors[0];
+            boolean on = st == Settings.style && Settings.shuffle == Settings.Shuffle.NO;
+            addRenderableWidget(Button.builder(
+                    Component.literal((on ? "▶ " : "") + st.label).withStyle(c -> c.withColor(color)),
+                    b -> { Settings.style = st; Settings.shuffle = Settings.Shuffle.NO; rebuildWidgets(); })
+                    .bounds(x + 8 + (i % 4) * small, by + 58 + (i / 4) * 17, small - 2, 16).build());
+        }
+    }
+
+    private static String yes(boolean b) { return b ? "sí" : "no"; }
+
+    @Override
+    public void removed() { Settings.save(); }
+
     private void submit() {
         if (tab == 1) {
-            Music.findLyrics(query, 0);
+            int seconds = Music.current == null ? 0 : Music.current.seconds();
+            Music.findLyrics(query.trim(), "", seconds);
         } else {
             tab = 0;
             scroll = 0;
@@ -88,7 +141,7 @@ public class MusicScreen extends Screen {
 
         g.enableScissor(x, top(), x + w, bottom());
         if (tab == 1) lyrics(g);
-        else {
+        else if (tab != 3) {
             List<Music.Track> list = list();
             for (int i = 0; i < rows() && i + scroll < list.size(); i++) {
                 Music.Track t = list.get(i + scroll);
@@ -99,12 +152,16 @@ public class MusicScreen extends Screen {
                 g.text(font, cut(t.artist(), w - 30), x + 13, ry + 11, 0xFF9A96BC, false);
             }
             if (list.isEmpty())
-                g.centeredText(font, tab == 2 ? "Pon MP3 en config/letras/musica" : Music.status, x + w / 2, top() + 20, 0xFF9A96BC);
+                g.centeredText(font, cut(tab == 2 ? "Pon MP3 en config/letras/musica" : Music.status, w - 16), x + w / 2, top() + 20, 0xFF9A96BC);
         }
         g.disableScissor();
 
+        String note = tab == 1 ? Music.lyricStatus : "";
+        if (!note.isEmpty() && !Music.lines.isEmpty())
+            g.text(font, cut(note, w - 16), x + 8, bottom() - 9, 0xFFFFB74D, false);
+
         Music.Track c = Music.current;
-        String info = c == null ? Music.status
+        String info = c == null || (!Music.sounding() && !Music.paused()) ? Music.status
                 : (Music.paused() ? "⏸ " : "▶ ") + time(Music.position() / 1000)
                 + (c.seconds() > 0 ? "/" + time(c.seconds()) : "") + "  " + c.title() + "  · vol " + Music.volume;
         g.text(font, cut(info, w - 16), x + 8, y + h - 37, 0xFFB9F6CA, false);
@@ -117,7 +174,7 @@ public class MusicScreen extends Screen {
     }
 
     private void lyrics(GuiGraphicsExtractor g) {
-        List<Music.Line> lines = Music.lines;
+        List<Lyrics.Line> lines = Music.lines;
         int mid = (top() + bottom()) / 2;
         if (lines.isEmpty()) {
             g.centeredText(font, cut(Music.lyricStatus, w - 16), x + w / 2, mid, 0xFF9A96BC);
@@ -136,7 +193,7 @@ public class MusicScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true;
-        if (tab != 1 && event.x() >= x + 8 && event.x() < x + w - 8 && event.y() >= top()) {
+        if ((tab == 0 || tab == 2) && event.x() >= x + 8 && event.x() < x + w - 8 && event.y() >= top()) {
             int row = (int) (event.y() - top()) / 22;
             List<Music.Track> list = list();
             if (row < rows() && row + scroll < list.size()) {

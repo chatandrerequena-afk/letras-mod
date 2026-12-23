@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "letras",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "name": "Letras+",
-  "description": "Música gratis y letras sincronizadas. Ctrl+M",
-  "environment": "client",
-  "entrypoints": { "client": ["pe.letras.LetrasClient"] },
+  "description": "Letras 3D sincronizadas con tu música. Ctrl+M",
+  "environment": "*",
+  "entrypoints": { "main": ["pe.letras.Net"], "client": ["pe.letras.LetrasClient"] },
   "depends": { "fabricloader": ">=0.19.1", "minecraft": "~26.1.2", "java": ">=25", "fabric-api": "*" }
 }

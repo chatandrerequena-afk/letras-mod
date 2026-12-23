@@ -5,6 +5,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -12,23 +13,37 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 public class LetrasClient implements ClientModInitializer {
-    public static boolean hud = true;
-
     @Override
     public void onInitializeClient() {
+        Settings.load();
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("letras", "main"));
-        KeyMapping key = KeyMappingHelper.registerKeyMapping(
+        KeyMapping menu = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.letras.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_M, cat));
+        KeyMapping random = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.letras.random", InputConstants.Type.KEYSYM, InputConstants.KEY_K, cat));
+        KeyMapping listen = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.letras.listen", InputConstants.Type.KEYSYM, InputConstants.KEY_N, cat));
+        Together.init();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (key.consumeClick())
+            Together.tick(mc);
+            while (listen.consumeClick())
+                if (mc.hasControlDown() && mc.screen == null) mc.setScreen(new ListenScreen());
+            while (menu.consumeClick())
                 if (mc.hasControlDown() && mc.screen == null) mc.setScreen(new MusicScreen());
+            while (random.consumeClick())
+                if (mc.screen == null) {
+                    Settings.style = Settings.random(Settings.style);
+                    Settings.shuffle = Settings.Shuffle.NO;
+                    Settings.save();
+                }
         });
+        LevelRenderEvents.COLLECT_SUBMITS.register(WorldLyrics::render);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("letras", "hud"), (g, delta) -> drawHud(g));
     }
 
     static void drawHud(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!hud || mc.screen != null || !Music.active() || Music.lines.isEmpty()) return;
+        if (!Settings.bar || mc.screen != null || !Music.active() || Music.lines.isEmpty()) return;
         Font f = mc.font;
         int i = Music.currentLine();
         String now = i < 0 ? "♪ ♪ ♪" : Music.lines.get(i).text();

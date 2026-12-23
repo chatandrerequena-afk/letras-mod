@@ -1,82 +1,128 @@
-# Letras+ — Letras de canciones en 3D para Minecraft (gratis, sin Spotify)
+<p align="center">
+  <img src="docs/logo.png" alt="Letras+, mod de letras de canciones en 3D para Minecraft" width="820">
+</p>
 
-**Mod de Fabric para Minecraft 26.1.2** que reproduce música dentro del juego y hace aparecer la letra,
-palabra por palabra, flotando en el mundo mientras caminas. Sin Spotify, sin cuentas y sin pagar.
+<h1 align="center">Letras+ | Mod de música y letras en 3D para Minecraft</h1>
 
-*Minecraft lyrics mod · synced lyrics in 3D · YouTube music in Minecraft · listen together · karaoke*
+<p align="center">
+  <b>Tu canción no suena de fondo: aparece en tu mundo.</b><br>
+  Gratis, en español, sin Spotify y sin cuentas.
+</p>
 
-## ⬇️ Descargar
+<p align="center">
+  <a href="https://github.com/chatandrerequena-afk/letras-mod/releases"><img src="https://img.shields.io/badge/Descargar-Gratis-ff7ad6?style=for-the-badge" alt="Descargar gratis"></a>
+  <img src="https://img.shields.io/badge/Minecraft-26.1.2-b388ff?style=for-the-badge" alt="Minecraft 26.1.2">
+  <img src="https://img.shields.io/badge/Loader-Fabric-5eead4?style=for-the-badge" alt="Fabric">
+  <img src="https://img.shields.io/badge/Licencia-MIT-ffe066?style=for-the-badge" alt="Licencia MIT">
+</p>
 
-Ve a **[Releases](https://github.com/chatandrerequena-afk/letras-mod/releases)** y baja `letras-2.0.0.jar`.
+---
 
-## ✨ Funciones
+## Imagina esto
 
-- **Letras 3D en el mundo:** aparecen delante de ti y se quedan flotando mientras avanzas.
-- **Palabra por palabra**, frases completas o modo **Mixto**.
-- **16 estilos en español:** Clásico, Neón, Arcoíris, Fuego, Hielo, Galaxia, Oro, Matrix, Rebote, Temblor, Giro, Lluvia, Gigante, Fantasma, Algodón y Máquina.
-- **Estilos aleatorios:** con un botón, con la tecla `K`, o automático por palabra o por frase.
-- **Partículas de colores** alrededor de la letra.
-- **YouTube:** busca por nombre o pega un link y se reproduce solo.
-- **Letra automática:** se busca en [LRCLIB](https://lrclib.net) y se sincroniza sola.
-- **Sobre tu cabeza:** otros jugadores ven tu canción, artista, minuto y la línea que suena.
-- **Escuchar juntos (`Ctrl+N`):** elige al jugador más cercano y escucha su canción al mismo tiempo.
-- **Tus MP3** y música de Audius.
-- Barra de karaoke opcional, tamaño de letra y "ver a través de bloques".
+Vas caminando por la playa al atardecer. Pones tu canción y las palabras empiezan a brotar delante de ti,
+justo cuando el cantante las dice. Tu amigo se acerca, ve sobre tu cabeza qué estás escuchando,
+pulsa `Ctrl + N` y de pronto los dos están en la misma canción.
 
-## 🎮 Controles
+Eso es Letras+.
 
-| Tecla | Qué hace |
+## Lo que lo hace diferente
+
+Muchos mods de letras muestran lo que ya está sonando en otro programa. Letras+ apuesta por otra cosa:
+
+| Función | Cómo funciona |
 |---|---|
-| `Ctrl + M` | Abre el menú |
+| **Reproductor dentro del juego** | Buscas la canción o pegas un link de YouTube. No necesitas salir de Minecraft. |
+| **Tu música sobre tu cabeza** | Otros jugadores ven la canción, el artista, el minuto y la frase que suena. |
+| **Escuchar juntos** | `Ctrl + N`, eliges al jugador más cercano y escuchan lo mismo casi al mismo tiempo. |
+| **Hecho en español** | Menú y 16 estilos con nombres en español. |
+| **Código abierto** | Licencia MIT: míralo, cámbialo y compártelo. |
+
+## Elige tu estilo
+
+| Ambiente | Estilos |
+|---|---|
+| Para brillar | Neón, Arcoíris, Galaxia, Oro |
+| Con energía | Fuego, Rebote, Temblor, Giro, Gigante |
+| Tranquilos | Hielo, Lluvia, Fantasma, Algodón, Clásico |
+| Retro | Matrix, Máquina |
+
+¿No te decides? Pulsa `K` y que decida la suerte. O activa el aleatorio por palabra y deja que cada una salga distinta.
+
+## Todo lo que trae
+
+- Letras flotando en 3D que aparecen delante de ti mientras avanzas.
+- Palabra por palabra, frases completas o modo Mixto.
+- Destellos de colores alrededor de la letra.
+- Búsqueda de canciones y links de YouTube.
+- Letra buscada y sincronizada automáticamente con [LRCLIB](https://lrclib.net).
+- Música de Audius y tus propios MP3.
+- Ajuste de sincronización, tamaño, volumen y barra de karaoke.
+
+## Controles
+
+| Tecla | Acción |
+|---|---|
+| `Ctrl + M` | Abrir el menú |
 | `Ctrl + N` | Escuchar juntos |
 | `K` | Estilo aleatorio |
 
 Se pueden cambiar en *Opciones > Controles*.
 
-## 📦 Instalación
+## Instalación en 3 pasos
 
 1. Instala [Fabric Loader](https://fabricmc.net/use/) para Minecraft 26.1.2.
-2. Pon en `.minecraft/mods` el [Fabric API](https://modrinth.com/mod/fabric-api) y `letras-2.0.0.jar`.
+2. Descarga `letras-2.0.0.jar` desde [Releases](https://github.com/chatandrerequena-afk/letras-mod/releases) y el [Fabric API](https://modrinth.com/mod/fabric-api).
+3. Pon ambos archivos en la carpeta `.minecraft/mods` y abre el juego.
 
 ### Activar YouTube (Windows, una sola vez)
 
-Baja `instalar-youtube.bat` (está en Releases), haz doble clic y reinicia Minecraft y tu launcher.
-Instala [yt-dlp](https://github.com/yt-dlp/yt-dlp), FFmpeg y Deno.
-En Linux o macOS, instala esos tres programas con tu gestor de paquetes.
+Baja `instalar-youtube.bat` desde Releases, haz doble clic y reinicia Minecraft y tu launcher.
+El archivo instala [yt-dlp](https://github.com/yt-dlp/yt-dlp), FFmpeg y Deno.
+En Linux o macOS, instálalos con tu gestor de paquetes.
+Sin este paso puedes usar Audius y tus MP3.
 
-Sin esto el mod funciona igual, pero solo busca en Audius y en tus MP3.
+## Jugar con amigos
 
-## 👥 Multijugador
-
-| Dónde juegas | Letras y música | Ver canciones de otros y escuchar juntos |
+| Dónde juegas | Letras y música | Ver canciones y escuchar juntos |
 |---|---|---|
-| Un jugador | ✅ | — |
-| Mundo abierto a LAN | ✅ | ✅ todos con el mod |
-| Servidor Fabric con el mod instalado | ✅ | ✅ |
-| Servidor sin el mod (vanilla, Paper, etc.) | ✅ | ❌ |
+| Un jugador | Sí | No aplica |
+| Mundo abierto a LAN | Sí | Sí, si todos tienen el mod |
+| Servidor Fabric con el mod | Sí | Sí |
+| Servidor sin el mod (vanilla, Paper y otros) | Sí | No |
 
-- En un servidor, pon el mismo `.jar` y Fabric API en la carpeta `mods` del servidor.
-- No se envía audio entre jugadores: cada PC descarga la canción, así que **quien escucha también necesita yt-dlp**.
-- Puede haber una diferencia de 1 a 2 segundos entre jugadores.
-- Los MP3 propios no se pueden compartir.
-- Si no quieres que vean tu música: `Ctrl+M` > Estilos > **Compartir: no**.
+- En un servidor Fabric, pon el mismo `.jar` y Fabric API en su carpeta `mods`.
+- Entre jugadores no se envía audio: cada PC descarga la canción, así que quien escucha también necesita YouTube activado.
+- Puede haber una diferencia de 1 a 2 segundos.
+- Los MP3 propios no se comparten.
+- ¿Modo secreto? `Ctrl + M`, pestaña Estilos, **Compartir: no**.
 
-## ❓ Problemas comunes
+## Preguntas frecuentes
 
-- **La letra va adelantada o atrasada:** pestaña *Letra*, botones `-0.5s` / `+0.5s`.
-- **Sale sin letra:** escribe `artista canción` en *Letra* y pulsa *Buscar letra*. No todas las canciones tienen letra publicada.
-- **El video tiene una intro larga:** elige la versión "Audio" o "Lyrics".
-- **YouTube dejó de funcionar:** `winget upgrade yt-dlp.yt-dlp`
-- **Tus MP3:** cópialos a `.minecraft/config/letras/musica` como `Artista - Canción.mp3`.
+**¿Es de verdad gratis?** Sí, y no pide cuentas.
 
-## 🛠️ Compilar
+**¿Necesito Spotify?** No.
 
-Con JDK 25 y Gradle 9.4.1: `gradle build`. El `.jar` queda en `build/libs/`.
-También se compila solo en GitHub Actions al subir cambios a `main`.
+**La letra va adelantada o atrasada.** En la pestaña *Letra* usa `-0.5s` y `+0.5s`.
 
-## ⚖️ Aviso
+**No sale la letra.** Escribe `artista canción` en la pestaña *Letra* y pulsa *Buscar letra*. Algunas canciones no tienen letra publicada.
+
+**El video tiene una intro larga.** Elige la versión "Audio" o "Lyrics".
+
+**YouTube dejó de funcionar.** Ejecuta `winget upgrade yt-dlp.yt-dlp`.
+
+**¿Dónde van mis MP3?** En `.minecraft/config/letras/musica`, con el nombre `Artista - Canción.mp3`.
+
+## Para curiosos
+
+Se compila con JDK 25 y Gradle 9.4.1 (`gradle build`), o automáticamente en GitHub Actions al subir cambios a `main`.
+
+## Aviso
 
 Descargar audio de YouTube va contra sus términos de servicio; úsalo bajo tu responsabilidad y para uso personal.
-Las canciones y letras pertenecen a sus autores. Este proyecto no está afiliado a Mojang, Microsoft, YouTube ni Spotify.
+Las canciones y letras pertenecen a sus autores. Proyecto no afiliado a Mojang, Microsoft, YouTube ni Spotify.
 
-Licencia [MIT](LICENSE): gratis para usar y modificar.
+---
+
+<sub>Palabras clave: mod de letras para Minecraft, mod de música para Minecraft, letras en 3D, karaoke en Minecraft,
+escuchar música con amigos, YouTube en Minecraft, Fabric 26.1.2, Minecraft lyrics mod, synced lyrics, listen together.</sub>

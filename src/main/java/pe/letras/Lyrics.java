@@ -35,6 +35,11 @@ public final class Lyrics {
         return list;
     }
 
+    /** Limpia un subtítulo: quita [Música], notas y saltos de línea. */
+    public static String caption(String s) {
+        return s.replaceAll("\\[.*?\\]|\\(.*?\\)|[♪♫>]", " ").replaceAll("\\s+", " ").trim();
+    }
+
     /** Letra sin tiempos: se reparte a lo largo de la canción (aproximado). */
     public static List<Line> spread(String plain, int seconds) {
         List<String> rows = new ArrayList<>();

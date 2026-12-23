@@ -15,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 
 public class Music {
@@ -27,7 +29,7 @@ public class Music {
 
     public static volatile List<Track> results = List.of();
     public static volatile List<Lyrics.Line> lines = List.of();
-    public static volatile String status = "Busca una canción o pega un link de YouTube";
+    public static volatile String status = "Busca una canción, artista o pega un link de YouTube";
     public static volatile String lyricStatus = "";
     public static volatile Track current;
     public static volatile int volume = 60;
@@ -66,6 +68,19 @@ public class Music {
         }
     }
 
+    public enum Sort {
+        RELEVANCIA("Relevancia"), NUEVOS("Más nuevos"), LIKES("Más likes"), VISTAS("Más vistas");
+        public final String label;
+        Sort(String label) { this.label = label; }
+    }
+
+    static final Map<String, Long> views = new ConcurrentHashMap<>();
+    static final Map<String, Long> likes = new ConcurrentHashMap<>();
+    static final Map<String, Long> dates = new ConcurrentHashMap<>();
+    public static volatile Sort sort = Sort.RELEVANCIA;
+    private static List<Track> unsorted = List.of();
+    private static final List<Process> detailing = new ArrayList<>();
+
     /** Texto: busca. Link de YouTube: lo reproduce solo. */
     public static void search(String input) {
         String q = input.trim();
@@ -74,22 +89,83 @@ public class Music {
         final String query = q;
         final boolean link = isYoutubeLink(query);
         final int gen = ++searchGen;
+        stopDetails();
         results = List.of();
         status = link ? "Leyendo el link..." : "Buscando...";
         CompletableFuture.runAsync(() -> {
             try {
-                boolean yt = YouTube.available();
-                if (link && !yt) { status = YouTube.MISSING; return; }
-                List<Track> found = yt ? YouTube.list(link ? query : "ytsearch20:" + query) : audius(query);
+                boolean yt = Tools.ready();
+                if (link && !yt) { status = Tools.status; return; }
+                List<Track> found = yt ? YouTube.list(link ? query : "ytsearch40:" + query) : audius(query);
+                // en búsquedas se quitan directos y recopilaciones largas
+                if (yt && !link) found = found.stream()
+                        .filter(t -> t.seconds() == 0 || (t.seconds() >= 60 && t.seconds() <= 600)).toList();
                 if (gen != searchGen) return;
+                unsorted = found;
                 results = found;
-                if (found.isEmpty()) status = "Sin resultados";
-                else if (link) play(found.get(0), found);
-                else status = yt ? "Clic para reproducir" : "Solo Audius. " + YouTube.MISSING;
+                status = found.isEmpty() ? "Sin resultados" : yt ? "Clic para reproducir" : Tools.status;
+                if (link && !found.isEmpty()) play(found.get(0), found);
+                else applySort();
             } catch (Exception e) {
                 if (gen == searchGen) status = "Error de búsqueda: " + e.getMessage();
             }
         });
+    }
+
+    private static synchronized void stopDetails() {
+        detailing.forEach(Process::destroy);
+        detailing.clear();
+    }
+
+    /** Ordena los resultados actuales; para likes y fecha primero hay que consultarlos. */
+    public static synchronized void applySort() {
+        stopDetails();
+        List<Track> base = unsorted;
+        Sort by = sort;
+        if (by == Sort.RELEVANCIA) { results = base; return; }
+        if (by == Sort.VISTAS) { order(base, views); return; }
+        Map<String, Long> map = by == Sort.LIKES ? likes : dates;
+        List<String> missing = base.stream().map(Track::youtube)
+                .filter(id -> id != null && !map.containsKey(id)).toList();
+        if (missing.isEmpty()) { order(base, map); return; }
+        int gen = searchGen, total = missing.size();
+        AtomicInteger done = new AtomicInteger();
+        status = "Consultando " + by.label.toLowerCase() + "...";
+        CompletableFuture.runAsync(() -> {
+            try {
+                for (int k = 0; k < 4; k++) {
+                    List<String> part = new ArrayList<>();
+                    for (int i = k; i < total; i += 4) part.add(missing.get(i));
+                    if (part.isEmpty()) continue;
+                    Process p = YouTube.details(part, () -> {
+                        int n = done.incrementAndGet();
+                        if (gen != searchGen || sort != by) return;
+                        status = "Consultando " + by.label.toLowerCase() + " " + n + "/" + total;
+                        if (n == total) { order(base, map); status = "Clic para reproducir"; }
+                    });
+                    synchronized (Music.class) { detailing.add(p); }
+                    p.onExit().thenRun(() -> {
+                        // si alguno no responde, se ordena con lo que haya
+                        if (gen == searchGen && sort == by && synchronizedDone()) {
+                            order(base, map);
+                            status = "Clic para reproducir";
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                status = "No se pudo ordenar: " + e.getMessage();
+            }
+        });
+    }
+
+    private static synchronized boolean synchronizedDone() {
+        return !detailing.isEmpty() && detailing.stream().noneMatch(Process::isAlive);
+    }
+
+    private static void order(List<Track> base, Map<String, Long> map) {
+        List<Track> sorted = new ArrayList<>(base);
+        sorted.sort(Comparator.comparingLong((Track t) -> t.youtube() == null ? 0 : map.getOrDefault(t.youtube(), 0L)).reversed());
+        results = sorted;
     }
 
     static String audiusUrl(String id) {
@@ -210,7 +286,7 @@ public class Music {
 
     private static InputStream open(Track t, int gen) throws Exception {
         if (t.file() != null) return Files.newInputStream(t.file());
-        if (t.youtube() != null) return Files.newInputStream(YouTube.fetch(t.youtube()));
+        if (t.youtube() != null) return Files.newInputStream(YouTube.fetch(t.youtube(), () -> gen == generation));
         HttpResponse<InputStream> r = HTTP.send(request(t.url()), HttpResponse.BodyHandlers.ofInputStream());
         if (r.statusCode() >= 300) { r.body().close(); throw new IOException("HTTP " + r.statusCode()); }
         return r.body();
@@ -276,46 +352,69 @@ public class Music {
                 catch (IOException ignored) {}
             }
         }
-        String[] c = Lyrics.clean(t.artist(), t.title());
-        findLyrics((c[0] + " " + c[1]).trim(), c[1], t.seconds());
+        findLyrics(t);
     }
 
-    /** Elige la letra cuya duración se parezca más a la de la canción. */
-    public static void findLyrics(String full, String titleOnly, int seconds) {
+    /** Busca la letra sola: LRCLIB y, si no está, los subtítulos del video. */
+    private static void findLyrics(Track t) {
         int gen = ++lyricGen;
         lines = List.of();
         lyricStatus = "Buscando letra...";
         CompletableFuture.runAsync(() -> {
-            try {
-                JsonObject best = null, plain = null;
-                double bestDiff = Double.MAX_VALUE, plainDiff = Double.MAX_VALUE;
-                List<String> tries = titleOnly.isBlank() || titleOnly.equals(full) ? List.of(full) : List.of(full, titleOnly);
-                for (String q : tries) {
-                    boolean onlyTitle = !q.equals(full);
-                    for (JsonElement e : json("https://lrclib.net/api/search?q=" + enc(q)).getAsJsonArray()) {
+            String[] c = Lyrics.clean(t.artist(), t.title());
+            int seconds = t.seconds();
+            JsonObject best = null, plain = null;
+            double bestDiff = Double.MAX_VALUE, plainDiff = Double.MAX_VALUE;
+            String full = (c[0] + " " + c[1]).trim();
+            List<String> tries = new ArrayList<>();
+            if (!c[0].isEmpty()) tries.add("track_name=" + enc(c[1]) + "&artist_name=" + enc(c[0]));
+            tries.add("q=" + enc(full));
+            if (!c[1].equals(full)) tries.add("q=" + enc(c[1]));
+            for (int n = 0; n < tries.size() && bestDiff > 8 && gen == lyricGen; n++) {
+                boolean onlyTitle = n > 0 && n == tries.size() - 1 && !c[1].equals(full);
+                try {
+                    for (JsonElement e : json("https://lrclib.net/api/search?" + tries.get(n)).getAsJsonArray()) {
                         JsonObject o = e.getAsJsonObject();
                         double diff = seconds == 0 || !o.has("duration") || o.get("duration").isJsonNull()
                                 ? 0 : Math.abs(o.get("duration").getAsDouble() - seconds);
-                        // buscando solo por título, exigimos duración parecida para no poner otra canción
+                        // solo por título: exigir duración parecida para no poner otra canción
                         if (onlyTitle && (seconds == 0 || diff > 4)) continue;
                         if (!str(o, "syncedLyrics").isEmpty() && diff < bestDiff) { best = o; bestDiff = diff; }
                         if (!str(o, "plainLyrics").isEmpty() && diff < plainDiff) { plain = o; plainDiff = diff; }
                     }
-                    if (best != null) break;
-                }
-                if (gen != lyricGen) return;
-                if (best != null) {
-                    lines = Lyrics.parse(str(best, "syncedLyrics"));
-                    lyricStatus = bestDiff > 8 ? "Puede estar desfasada: ajusta con -0.5s / +0.5s" : "";
-                } else if (plain != null && seconds > 0 && plainDiff <= 20) {
-                    lines = Lyrics.spread(str(plain, "plainLyrics"), seconds);
-                    lyricStatus = "Letra sin tiempos: sincronización aproximada";
-                } else {
-                    lyricStatus = "Sin letra. Escribe 'artista canción' en Letra y pulsa Buscar letra";
-                }
-            } catch (Exception e) {
-                if (gen == lyricGen) lyricStatus = "No se pudo cargar la letra";
+                } catch (Exception ignored) {}
             }
+            if (gen != lyricGen) return;
+            if (best != null && bestDiff <= 8) { use(gen, Lyrics.parse(str(best, "syncedLyrics")), ""); return; }
+            if (captions(gen, t, false)) return;
+            if (best != null) {
+                use(gen, Lyrics.parse(str(best, "syncedLyrics")), "Puede estar desfasada: ajusta con -0.5s / +0.5s");
+                return;
+            }
+            if (plain != null && seconds > 0 && plainDiff <= 20) {
+                use(gen, Lyrics.spread(str(plain, "plainLyrics"), seconds), "Letra sin tiempos: sincronización aproximada");
+                return;
+            }
+            if (captions(gen, t, true)) return;
+            if (gen == lyricGen) lyricStatus = "Esta canción no tiene letra disponible";
         });
+    }
+
+    private static boolean captions(int gen, Track t, boolean auto) {
+        if (t.youtube() == null || gen != lyricGen) return false;
+        try {
+            List<Lyrics.Line> found = YouTube.captions(t.youtube(), auto);
+            if (found.isEmpty()) return false;
+            use(gen, found, auto ? "Letra automática de YouTube (puede tener errores)" : "Letra de los subtítulos del video");
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void use(int gen, List<Lyrics.Line> found, String note) {
+        if (gen != lyricGen) return;
+        lines = found;
+        lyricStatus = note;
     }
 }

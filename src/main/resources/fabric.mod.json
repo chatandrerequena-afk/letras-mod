@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "letras",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "Letras+",
   "icon": "assets/letras/icon.png",
   "description": "Letras 3D sincronizadas con tu música. Ctrl+M",

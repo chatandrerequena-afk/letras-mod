@@ -54,8 +54,11 @@ Muchos mods de letras muestran lo que ya está sonando en otro programa. Letras+
 - Letras flotando en 3D que aparecen delante de ti mientras avanzas.
 - Palabra por palabra, frases completas o modo Mixto.
 - Destellos de colores alrededor de la letra.
-- Búsqueda de canciones y links de YouTube.
-- Letra buscada y sincronizada automáticamente con [LRCLIB](https://lrclib.net).
+- Búsqueda de canciones y links de YouTube, con portadas.
+- Categorías: Éxitos latinos, Reguetón, Trap latino, Salsa, Bachata, Cumbia, Corridos, Baladas, Pop, Rock en español, Electrónica y K-pop.
+- Ordena los resultados por más nuevos, más likes o más vistas.
+- Instala solo lo que necesita: no hay que ejecutar nada.
+- Letra automática: [LRCLIB](https://lrclib.net) o, si no está, los subtítulos del video. Sin botones.
 - Música de Audius y tus propios MP3.
 - Ajuste de sincronización, tamaño, volumen y barra de karaoke.
 
@@ -72,15 +75,16 @@ Se pueden cambiar en *Opciones > Controles*.
 ## Instalación en 3 pasos
 
 1. Instala [Fabric Loader](https://fabricmc.net/use/) para Minecraft 26.1.2.
-2. Descarga `letras-2.0.0.jar` desde [Releases](https://github.com/chatandrerequena-afk/letras-mod/releases) y el [Fabric API](https://modrinth.com/mod/fabric-api).
+2. Descarga `letras-2.1.0.jar` desde [Releases](https://github.com/chatandrerequena-afk/letras-mod/releases) y el [Fabric API](https://modrinth.com/mod/fabric-api).
 3. Pon ambos archivos en la carpeta `.minecraft/mods` y abre el juego.
 
-### Activar YouTube (Windows, una sola vez)
+### La primera vez
 
-Baja `instalar-youtube.bat` desde Releases, haz doble clic y reinicia Minecraft y tu launcher.
-El archivo instala [yt-dlp](https://github.com/yt-dlp/yt-dlp), FFmpeg y Deno.
-En Linux o macOS, instálalos con tu gestor de paquetes.
-Sin este paso puedes usar Audius y tus MP3.
+En Windows, al abrir el juego el mod descarga solo (cerca de 90 MB, una única vez)
+[yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://github.com/eugeneware/ffmpeg-static) y [Deno](https://deno.com)
+desde sus publicaciones en GitHub, comprueba su SHA-256 y los guarda en `.minecraft/config/letras/bin`.
+Verás el avance en el menú (`Ctrl + M`). Algún antivirus puede pedir confirmación.
+En Linux y macOS, instala esos programas con tu gestor de paquetes.
 
 ## Jugar con amigos
 
@@ -92,7 +96,7 @@ Sin este paso puedes usar Audius y tus MP3.
 | Servidor sin el mod (vanilla, Paper y otros) | Sí | No |
 
 - En un servidor Fabric, pon el mismo `.jar` y Fabric API en su carpeta `mods`.
-- Entre jugadores no se envía audio: cada PC descarga la canción, así que quien escucha también necesita YouTube activado.
+- Entre jugadores no se envía audio: cada PC descarga la canción, así que cada quien descarga sus componentes la primera vez.
 - Puede haber una diferencia de 1 a 2 segundos.
 - Los MP3 propios no se comparten.
 - ¿Modo secreto? `Ctrl + M`, pestaña Estilos, **Compartir: no**.
@@ -105,11 +109,11 @@ Sin este paso puedes usar Audius y tus MP3.
 
 **La letra va adelantada o atrasada.** En la pestaña *Letra* usa `-0.5s` y `+0.5s`.
 
-**No sale la letra.** Escribe `artista canción` en la pestaña *Letra* y pulsa *Buscar letra*. Algunas canciones no tienen letra publicada.
+**No sale la letra.** Se busca sola. Algunas canciones no tienen letra publicada ni subtítulos.
 
 **El video tiene una intro larga.** Elige la versión "Audio" o "Lyrics".
 
-**YouTube dejó de funcionar.** Ejecuta `winget upgrade yt-dlp.yt-dlp`.
+**YouTube dejó de funcionar.** Reinicia el juego: el mod intenta actualizarse solo cuando algo falla.
 
 **¿Dónde van mis MP3?** En `.minecraft/config/letras/musica`, con el nombre `Artista - Canción.mp3`.
 

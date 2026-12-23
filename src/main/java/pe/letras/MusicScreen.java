@@ -4,10 +4,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.time.Year;
 import java.util.List;
 
 public class MusicScreen extends Screen {
@@ -31,21 +34,28 @@ public class MusicScreen extends Screen {
         y = (height - h) / 2;
         local = Music.local();
 
-        String[] tabs = {"Buscar", "Letra", "Mis MP3", "Estilos"};
-        for (int i = 0; i < 4; i++) {
+        String[] tabs = {"Buscar", "Letra", "Mis MP3", "Estilos", "Éxitos"};
+        for (int i = 0; i < 5; i++) {
             int n = i;
             button(tabs[i], x + 8 + i * 64, y + 20, 60, () -> { tab = n; scroll = 0; rebuildWidgets(); });
         }
 
         if (tab == 3) styles();
-        else {
-            box = new EditBox(font, x + 8, y + 42, w - 90, 18, Component.literal("Buscar"));
+        else if (tab == 4) hits();
+        else if (tab == 0) {
+            box = new EditBox(font, x + 8, y + 42, w - 180, 18, Component.literal("Buscar"));
             box.setMaxLength(300);
-            box.setHint(Component.literal(tab == 1 ? "artista canción..." : "Canción, artista o link de YouTube..."));
+            box.setHint(Component.literal("Canción, artista o link..."));
             box.setValue(query);
             box.setResponder(s -> query = s);
             addRenderableWidget(box);
-            button(tab == 1 ? "Buscar letra" : "Buscar", x + w - 78, y + 42, 70, this::submit);
+            button("Buscar", x + w - 168, y + 42, 56, this::submit);
+            button("Orden: " + Music.sort.label, x + w - 108, y + 42, 100, () -> {
+                Music.sort = Music.Sort.values()[(Music.sort.ordinal() + 1) % Music.Sort.values().length];
+                Music.applySort();
+                scroll = 0;
+                rebuildWidgets();
+            });
         }
 
         int by = y + h - 24, bx = x + 8;
@@ -61,8 +71,8 @@ public class MusicScreen extends Screen {
             rebuildWidgets();
         });
         if (tab == 1) {
-            button("-0.5s", x + w - 80, y + 20, 36, () -> Music.offset -= 500);
-            button("+0.5s", x + w - 42, y + 20, 36, () -> Music.offset += 500);
+            button("-0.5s", x + w - 80, y + 42, 36, () -> Music.offset -= 500);
+            button("+0.5s", x + w - 42, y + 42, 36, () -> Music.offset += 500);
         }
     }
 
@@ -112,22 +122,37 @@ public class MusicScreen extends Screen {
     @Override
     public void removed() { Settings.save(); }
 
-    private void submit() {
-        if (tab == 1) {
-            int seconds = Music.current == null ? 0 : Music.current.seconds();
-            Music.findLyrics(query.trim(), "", seconds);
-        } else {
-            tab = 0;
-            scroll = 0;
-            Music.search(query);
-            rebuildWidgets();
+    private static final String[][] HITS = {
+            {"Éxitos latinos", "exitos latinos"}, {"Reguetón", "reggaeton exitos"}, {"Trap latino", "trap latino"},
+            {"Salsa", "salsa exitos"}, {"Bachata", "bachata exitos"}, {"Cumbia", "cumbia peruana exitos"},
+            {"Corridos", "corridos tumbados"}, {"Baladas", "baladas en español"}, {"Pop", "pop hits"},
+            {"Rock en español", "rock en español"}, {"Electrónica", "electronic hits"}, {"K-pop", "kpop hits"},
+    };
+
+    private void hits() {
+        int cell = (w - 16) / 3;
+        for (int i = 0; i < HITS.length; i++) {
+            String search = HITS[i][1] + " " + Year.now().getValue();
+            button(HITS[i][0], x + 8 + (i % 3) * cell, y + 48 + (i / 3) * 22, cell - 2, () -> {
+                tab = 0;
+                scroll = 0;
+                query = search;
+                Music.search(search);
+                rebuildWidgets();
+            });
         }
     }
 
+    private void submit() {
+        scroll = 0;
+        Music.search(query);
+    }
+
     private List<Music.Track> list() { return tab == 2 ? local : Music.results; }
+    private static final int ROW = 27;
     private int top() { return y + 66; }
     private int bottom() { return y + h - 42; }
-    private int rows() { return (bottom() - top()) / 22; }
+    private int rows() { return (bottom() - top()) / ROW; }
 
     private String cut(String s, int max) { return font.plainSubstrByWidth(s, max); }
 
@@ -141,18 +166,26 @@ public class MusicScreen extends Screen {
 
         g.enableScissor(x, top(), x + w, bottom());
         if (tab == 1) lyrics(g);
-        else if (tab != 3) {
+        else if (tab == 0 || tab == 2) {
             List<Music.Track> list = list();
             for (int i = 0; i < rows() && i + scroll < list.size(); i++) {
                 Music.Track t = list.get(i + scroll);
-                int ry = top() + i * 22;
-                boolean hover = mx >= x + 8 && mx < x + w - 8 && my >= ry && my < ry + 20;
-                g.fill(x + 8, ry, x + w - 8, ry + 20, hover ? 0xFF3A2B66 : 0xFF1D1B33);
-                g.text(font, cut(t.title(), w - 30), x + 13, ry + 2, t.equals(Music.current) ? 0xFFFF8AD8 : 0xFFFFFFFF, false);
-                g.text(font, cut(t.artist(), w - 30), x + 13, ry + 11, 0xFF9A96BC, false);
+                int ry = top() + i * ROW;
+                boolean hover = mx >= x + 8 && mx < x + w - 8 && my >= ry && my < ry + ROW - 2;
+                g.fill(x + 8, ry, x + w - 8, ry + ROW - 2, hover ? 0xFF3A2B66 : 0xFF1D1B33);
+                Identifier cover = Covers.get(t.youtube());
+                if (cover != null)
+                    g.blit(RenderPipelines.GUI_TEXTURED, cover, x + 10, ry + 1, 0f, 0f, 41, 23,
+                            Covers.W, Covers.H, Covers.W, Covers.H);
+                else {
+                    g.fill(x + 10, ry + 1, x + 51, ry + 24, 0xFF2A1E4A);
+                    g.centeredText(font, "♫", x + 30, ry + 8, 0xFFB388FF);
+                }
+                g.text(font, cut(t.title(), w - 70), x + 56, ry + 3, t.equals(Music.current) ? 0xFFFF8AD8 : 0xFFFFFFFF, false);
+                g.text(font, cut(t.artist() + info(t), w - 70), x + 56, ry + 14, 0xFF9A96BC, false);
             }
             if (list.isEmpty())
-                g.centeredText(font, cut(tab == 2 ? "Pon MP3 en config/letras/musica" : Music.status, w - 16), x + w / 2, top() + 20, 0xFF9A96BC);
+                g.centeredText(font, cut(tab == 2 ? "Pon MP3 en config/letras/musica" : shownStatus(), w - 16), x + w / 2, top() + 20, 0xFF9A96BC);
         }
         g.disableScissor();
 
@@ -161,7 +194,8 @@ public class MusicScreen extends Screen {
             g.text(font, cut(note, w - 16), x + 8, bottom() - 9, 0xFFFFB74D, false);
 
         Music.Track c = Music.current;
-        String info = c == null || (!Music.sounding() && !Music.paused()) ? Music.status
+        boolean notice = !Tools.status.isEmpty() || Music.status.startsWith("Consultando");
+        String info = notice || c == null || (!Music.sounding() && !Music.paused()) ? shownStatus()
                 : (Music.paused() ? "⏸ " : "▶ ") + time(Music.position() / 1000)
                 + (c.seconds() > 0 ? "/" + time(c.seconds()) : "") + "  " + c.title() + "  · vol " + Music.volume;
         g.text(font, cut(info, w - 16), x + 8, y + h - 37, 0xFFB9F6CA, false);
@@ -188,13 +222,33 @@ public class MusicScreen extends Screen {
         }
     }
 
+    private String shownStatus() { return Tools.status.isEmpty() ? Music.status : Tools.status; }
+
+    /** Dato extra según el orden elegido. */
+    private String info(Music.Track t) {
+        if (t.youtube() == null) return "";
+        if (Music.sort == Music.Sort.LIKES && Music.likes.containsKey(t.youtube()))
+            return "  ·  " + compact(Music.likes.get(t.youtube())) + " likes";
+        if (Music.sort == Music.Sort.NUEVOS && Music.dates.getOrDefault(t.youtube(), 0L) > 0) {
+            long d = Music.dates.get(t.youtube());
+            return "  ·  " + d % 100 + "/" + d / 100 % 100 + "/" + d / 10000;
+        }
+        long v = Music.views.getOrDefault(t.youtube(), 0L);
+        return v > 0 ? "  ·  " + compact(v) + " vistas" : "";
+    }
+
+    private static String compact(long n) {
+        if (n >= 1_000_000) return n / 1_000_000 + " M";
+        return n >= 1000 ? n / 1000 + " mil" : Long.toString(n);
+    }
+
     private static String time(long s) { return String.format("%d:%02d", s / 60, s % 60); }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true;
         if ((tab == 0 || tab == 2) && event.x() >= x + 8 && event.x() < x + w - 8 && event.y() >= top()) {
-            int row = (int) (event.y() - top()) / 22;
+            int row = (int) (event.y() - top()) / ROW;
             List<Music.Track> list = list();
             if (row < rows() && row + scroll < list.size()) {
                 Music.play(list.get(row + scroll), list);
@@ -213,7 +267,7 @@ public class MusicScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == 77 && event.hasControlDown()) { onClose(); return true; }
-        if ((event.key() == 257 || event.key() == 335) && box.isFocused()) { submit(); return true; }
+        if ((event.key() == 257 || event.key() == 335) && tab == 0 && box.isFocused()) { submit(); return true; }
         return super.keyPressed(event);
     }
 

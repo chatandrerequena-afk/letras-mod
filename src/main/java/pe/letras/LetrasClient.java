@@ -16,6 +16,7 @@ public class LetrasClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Settings.load();
+        Tools.prepareAsync();
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("letras", "main"));
         KeyMapping menu = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.letras.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_M, cat));

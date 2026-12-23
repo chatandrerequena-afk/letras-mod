@@ -1,0 +1,19 @@
+LETRAS+  (Fabric, Minecraft 26.1.2)
+
+COMPILAR SIN INSTALAR NADA (GitHub)
+1. Crea una cuenta en github.com y un repositorio nuevo.
+2. Descomprime este zip y sube TODO el contenido (Add file > Upload files), incluida la carpeta .github
+3. Pestaña Actions > "Compilar mod" > espera el check verde.
+4. Abre esa ejecución y descarga "mod-letras" (abajo, en Artifacts).
+
+O EN TU PC: instala JDK 25 y Gradle 9.4.1, y ejecuta:  gradle build
+El mod queda en build/libs/
+
+INSTALAR
+Fabric Loader + Fabric API para 26.1.2. Copia letras-1.0.0.jar a .minecraft/mods
+
+USO
+Ctrl+M abre y cierra el menú.
+Buscar: música gratis de Audius. Clic en una canción.
+Letra: letra sincronizada (LRCLIB). Ajusta con -0.5s / +0.5s.
+Mis MP3: copia tus archivos a .minecraft/config/letras/musica con el nombre "Artista - Canción.mp3"

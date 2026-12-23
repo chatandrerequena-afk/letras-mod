@@ -1,4 +1,4 @@
-# 🎵 Letras+ — Letras de canciones en 3D para Minecraft (gratis, sin Spotify)
+# Letras+ — Letras de canciones en 3D para Minecraft (gratis, sin Spotify)
 
 **Mod de Fabric para Minecraft 26.1.2** que reproduce música dentro del juego y hace aparecer la letra,
 palabra por palabra, flotando en el mundo mientras caminas. Sin Spotify, sin cuentas y sin pagar.
